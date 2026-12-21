@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeTotals, formatRub, positions } from './money'
-import { DEFAULT_SCENARIO, SCENARIOS, getScenario, rawOrder } from './scenarios'
+import { DEFAULT_SCENARIO, SCENARIOS, applyAnswers, getScenario, rawOrder } from './scenarios'
 
 describe('order data integrity', () => {
   it('line totals equal quantity × unit price', () => {
@@ -46,6 +46,24 @@ describe('scenarios', () => {
   it('falls back to the default scenario for unknown ids', () => {
     expect(getScenario('nope').id).toBe(DEFAULT_SCENARIO)
     expect(getScenario(null).id).toBe(DEFAULT_SCENARIO)
+  })
+})
+
+describe('answering a manager question', () => {
+  it('moves the item to "answered" and replaces the buyer action', () => {
+    const before = getScenario('clarification').build()
+    expect(before.action?.cta).toBe('reply-manager')
+    const after = applyAnswers(before, { 10: 'Без уплотнительных колец' })
+    const item = after.items.find((i) => i.id === 10)!
+    expect(item.state).toMatchObject({ kind: 'answered', answer: 'Без уплотнительных колец' })
+    expect(item.offer).toBeNull()
+    expect(after.action?.cta).toBe('download-invoice')
+    expect(computeTotals(after.items).pricedKopecks).toBe(13_178_600)
+  })
+
+  it('is a no-op without answers', () => {
+    const view = getScenario('clarification').build()
+    expect(applyAnswers(view, {})).toBe(view)
   })
 })
 

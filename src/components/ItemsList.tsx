@@ -5,7 +5,7 @@ import { Icon } from './Icon'
 
 type Filter = 'all' | 'matched' | 'open'
 
-export function ItemsList({ view }: { view: OrderView }) {
+export function ItemsList({ view, onAnswer }: { view: OrderView; onAnswer: (itemId: number, answer: string) => void }) {
   const [filter, setFilter] = useState<Filter>('all')
   const totals = computeTotals(view.items)
   const visible = view.items.filter((i) =>
@@ -50,18 +50,27 @@ export function ItemsList({ view }: { view: OrderView }) {
 
       <ul className="item-list">
         {visible.map((item) => (
-          <ItemRow key={item.id} item={item} stage={view.stage} />
+          <ItemRow key={item.id} item={item} stage={view.stage} onAnswer={onAnswer} />
         ))}
       </ul>
     </section>
   )
 }
 
-function ItemRow({ item, stage }: { item: OrderItem; stage: OrderView['stage'] }) {
+function ItemRow({
+  item,
+  stage,
+  onAnswer,
+}: {
+  item: OrderItem
+  stage: OrderView['stage']
+  onAnswer: (itemId: number, answer: string) => void
+}) {
   const qty = `${item.quantity} ${item.unit}`
 
   if (!item.offer) {
-    const clarification = item.state.kind === 'clarification' ? item.state : null
+    const { state } = item
+    const clarification = state.kind === 'clarification' ? state : null
     return (
       <li id={`item-${item.id}`} className={`item item-open${clarification ? ' item-question' : ''}`}>
         <span className="item-no">{item.id}</span>
@@ -70,16 +79,24 @@ function ItemRow({ item, stage }: { item: OrderItem; stage: OrderView['stage'] }
             <span className="tag">Ваша позиция</span>
             {item.clientName}
           </p>
-          {clarification ? (
+          {state.kind === 'clarification' ? (
             <div className="item-note item-note-question">
               <Icon name="question" size={16} />
-              <div>
+              <div className="grow">
                 <p className="strong">Вопрос менеджера</p>
-                <p>{clarification.question}</p>
-                <a className="btn btn-secondary btn-sm" href={`mailto:sales@example.com?subject=Заявка 853933, позиция ${item.id}`}>
-                  <Icon name="mail" size={16} />
-                  Ответить менеджеру
-                </a>
+                <p>{state.question}</p>
+                <AnswerForm options={state.options} onSubmit={(answer) => onAnswer(item.id, answer)} />
+              </div>
+            </div>
+          ) : state.kind === 'answered' ? (
+            <div className="item-note item-note-answered">
+              <Icon name="check" size={16} />
+              <div>
+                <p className="strong">Ответ отправлен менеджеру</p>
+                <p>
+                  Ваш ответ: «{state.answer}». Продолжаем подбор — цена и срок появятся здесь; в итог позиция пока не
+                  входит.
+                </p>
               </div>
             </div>
           ) : (
@@ -95,7 +112,7 @@ function ItemRow({ item, stage }: { item: OrderItem; stage: OrderView['stage'] }
         </div>
         <div className="item-sum item-sum-open">
           <span className="label-sm">Сумма</span>
-          {clarification ? 'Ждём ответа' : 'Цена уточняется'}
+          {clarification ? 'Ждём вашего ответа' : 'Цена уточняется'}
         </div>
       </li>
     )
@@ -134,5 +151,44 @@ function ItemRow({ item, stage }: { item: OrderItem; stage: OrderView['stage'] }
         {formatRub(offer.lineTotalKopecks)}
       </div>
     </li>
+  )
+}
+
+const OTHER = '__other__'
+
+function AnswerForm({ options, onSubmit }: { options: string[]; onSubmit: (answer: string) => void }) {
+  const [choice, setChoice] = useState<string | null>(null)
+  const [comment, setComment] = useState('')
+  const answer = choice === OTHER ? comment.trim() : choice
+  const extra = choice !== OTHER && comment.trim() ? ` (${comment.trim()})` : ''
+
+  return (
+    <form
+      className="answer-form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (answer) onSubmit(answer + extra)
+      }}
+    >
+      <fieldset>
+        <legend className="sr-only">Выберите вариант</legend>
+        {[...options, OTHER].map((opt) => (
+          <label key={opt} className={`choice${choice === opt ? ' choice-active' : ''}`}>
+            <input type="radio" name="answer" value={opt} checked={choice === opt} onChange={() => setChoice(opt)} />
+            {opt === OTHER ? 'Другой вариант' : opt}
+          </label>
+        ))}
+      </fieldset>
+      <textarea
+        rows={2}
+        placeholder={choice === OTHER ? 'Опишите, что нужно' : 'Комментарий для менеджера (необязательно)'}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+      />
+      <button type="submit" className="btn btn-primary btn-sm" disabled={!answer}>
+        <Icon name="mail" size={16} />
+        Отправить ответ
+      </button>
+    </form>
   )
 }

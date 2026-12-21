@@ -117,6 +117,7 @@ export const SCENARIOS: Scenario[] = [
                 kind: 'clarification',
                 question:
                   'У поставщиков есть тройник DN160/110 45° в двух исполнениях: с уплотнительными кольцами и без. Какой вариант нужен?',
+                options: ['С уплотнительными кольцами', 'Без уплотнительных колец'],
               })
             : toItem(i),
         ),
@@ -189,6 +190,39 @@ export const DEFAULT_SCENARIO: ScenarioId = 'offer'
 
 export function getScenario(id: string | null): Scenario {
   return SCENARIOS.find((s) => s.id === id) ?? SCENARIOS.find((s) => s.id === DEFAULT_SCENARIO)!
+}
+
+/**
+ * Applies the buyer's answers to manager questions. In a real app this would
+ * be a POST followed by a refetch; here it is a pure state transition so it
+ * can be unit-tested.
+ */
+export function applyAnswers(view: OrderView, answers: Record<number, string>): OrderView {
+  let changed = false
+  const items = view.items.map((item): OrderItem => {
+    const answer = answers[item.id]
+    if (item.state.kind !== 'clarification' || !answer) return item
+    changed = true
+    return { ...item, state: { kind: 'answered', question: item.state.question, answer } }
+  })
+  if (!changed) return view
+  const stillOpen = items.some((i) => i.state.kind === 'clarification')
+  return {
+    ...view,
+    items,
+    headline: stillOpen ? view.headline : 'Спасибо, ответ получен — продолжаем подбор',
+    description: stillOpen
+      ? view.description
+      : '9 из 10 позиций подобраны, счёт на них готов. По позиции 10 менеджер подбирает товар с учётом вашего ответа — цену сообщим отдельно.',
+    action:
+      stillOpen || view.action?.cta !== 'reply-manager'
+        ? view.action
+        : {
+            title: 'Оплатите счёт на подобранные позиции',
+            text: 'Комплектацию начнём после поступления оплаты. Позицию 10 добавим отдельным счётом.',
+            cta: 'download-invoice',
+          },
+  }
 }
 
 export { order as rawOrder }

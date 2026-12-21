@@ -52,7 +52,9 @@ export type PaymentStatus = 'not_issued' | 'unpaid' | 'checking' | 'paid'
 export type ItemState =
   | { kind: 'matched' }
   | { kind: 'pending' }
-  | { kind: 'clarification'; question: string }
+  | { kind: 'clarification'; question: string; options: string[] }
+  /** Buyer answered the manager's question; sourcing continues. */
+  | { kind: 'answered'; question: string; answer: string }
 
 export interface OrderItem {
   id: number

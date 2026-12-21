@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ContactDialog } from './components/ContactDialog'
 import { DemoSwitcher } from './components/DemoSwitcher'
 import { InvoiceButton } from './components/InvoiceButton'
 import { ItemsList } from './components/ItemsList'
@@ -6,7 +7,7 @@ import { PayerCard } from './components/PayerCard'
 import { StatusPanel } from './components/StatusPanel'
 import { PaymentBadge, SummaryCard } from './components/SummaryCard'
 import { computeTotals, formatRub } from './domain/money'
-import { getScenario, type ScenarioId } from './domain/scenarios'
+import { applyAnswers, getScenario, type ScenarioId } from './domain/scenarios'
 import { STAGES, stageIndex } from './domain/statuses'
 
 function readScenarioFromUrl(): ScenarioId {
@@ -15,7 +16,11 @@ function readScenarioFromUrl(): ScenarioId {
 
 export default function App() {
   const [scenarioId, setScenarioId] = useState<ScenarioId>(readScenarioFromUrl)
-  const view = useMemo(() => getScenario(scenarioId).build(), [scenarioId])
+  // Answers to manager questions; reset whenever the demo state changes.
+  const [answers, setAnswers] = useState<Record<number, string>>({})
+  const [contactOpen, setContactOpen] = useState(false)
+  const view = useMemo(() => applyAnswers(getScenario(scenarioId).build(), answers), [scenarioId, answers])
+  const answer = useCallback((itemId: number, text: string) => setAnswers((a) => ({ ...a, [itemId]: text })), [])
   const totals = computeTotals(view.items)
 
   const changeScenario = useCallback((id: ScenarioId) => {
@@ -23,10 +28,14 @@ export default function App() {
     url.searchParams.set('state', id)
     window.history.pushState(null, '', url)
     setScenarioId(id)
+    setAnswers({})
   }, [])
 
   useEffect(() => {
-    const onPop = () => setScenarioId(readScenarioFromUrl())
+    const onPop = () => {
+      setScenarioId(readScenarioFromUrl())
+      setAnswers({})
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
@@ -63,11 +72,11 @@ export default function App() {
         <div className="layout">
           <div className="col-main">
             <StatusPanel view={view} />
-            <ItemsList view={view} />
+            <ItemsList view={view} onAnswer={answer} />
           </div>
           <aside className="col-side">
             <SummaryCard view={view} />
-            <PayerCard view={view} />
+            <PayerCard view={view} onContact={() => setContactOpen(true)} />
           </aside>
         </div>
       </main>
@@ -75,6 +84,8 @@ export default function App() {
       <footer className="container footer small muted">
         Все реквизиты и документы учебные; счёт не предназначен для оплаты.
       </footer>
+
+      <ContactDialog open={contactOpen} orderNumber={view.number} onClose={() => setContactOpen(false)} />
 
       {/* Mobile: the total and the invoice stay reachable while scrolling through long item lists. */}
       <div className="mobile-bar">

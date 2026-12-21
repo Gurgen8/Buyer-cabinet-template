@@ -313,3 +313,41 @@ a { color: inherit; }
   .mobile-bar .btn { white-space: nowrap; }
   .summary-total { font-size: 28px; }
 }
+
+/* ---------- Answer form & contact dialog ---------- */
+.grow { flex: 1; min-width: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.answer-form { display: grid; gap: 8px; margin-top: 10px; }
+.answer-form fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.choice {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line-strong); font-size: 14px;
+}
+.choice input { accent-color: var(--accent); margin: 0; }
+.choice-active { border-color: var(--accent); background: var(--accent-soft); color: #1f3c8a; }
+.answer-form textarea, .field textarea, .field select {
+  width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); resize: vertical;
+}
+.answer-form textarea:focus, .field textarea:focus, .field select:focus { outline: 2px solid #9db6f5; border-color: var(--accent); }
+.answer-form .btn-sm { margin-top: 0; justify-self: start; }
+.item-note-answered { border-style: solid; border-color: #bfe3cb; background: var(--success-soft); color: var(--text); }
+.item-note-answered > svg { color: var(--success); }
+
+.payer .btn { width: 100%; }
+.dialog {
+  border: 0; padding: 0; border-radius: 16px; width: min(460px, calc(100vw - 28px));
+  box-shadow: 0 20px 60px rgb(16 24 40 / 0.25); color: var(--text);
+}
+.dialog::backdrop { background: rgb(16 24 40 / 0.45); }
+.dialog-body { padding: 22px; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.dialog-head h2 { font-size: 19px; }
+.icon-btn { border: 0; background: #eef0f3; width: 32px; height: 32px; border-radius: 8px; font-size: 20px; line-height: 1; cursor: pointer; color: var(--muted); }
+.dialog-form { display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.dialog-alt { text-align: center; }
+.link-btn { border: 0; background: none; padding: 0; color: var(--accent); font-size: 14px; cursor: pointer; font-weight: 500; }
+.link-btn:hover { text-decoration: underline; }
+.dialog-sent { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 10px 0 4px; }
+.sent-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--success-soft); color: var(--success); }
