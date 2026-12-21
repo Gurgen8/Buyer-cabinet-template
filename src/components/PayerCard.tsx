@@ -1,0 +1,40 @@
+import type { OrderView } from '../domain/types'
+import { Icon } from './Icon'
+
+export function PayerCard({ view }: { view: OrderView }) {
+  const p = view.payer
+  return (
+    <section className="card payer" aria-labelledby="payer-title">
+      <h2 id="payer-title" className="h3">
+        Плательщик
+      </h2>
+      <p className="strong">{p.name}</p>
+      <dl className="kv">
+        <div>
+          <dt>ИНН / КПП</dt>
+          <dd className="mono">
+            {p.inn} / {p.kpp}
+          </dd>
+        </div>
+        <div>
+          <dt>Адрес</dt>
+          <dd>{p.address}</dd>
+        </div>
+        <div>
+          <dt>Эл. почта</dt>
+          <dd>{p.email}</dd>
+        </div>
+      </dl>
+      {p.isFictional && <p className="small muted">{p.note}</p>}
+
+      <hr />
+
+      <h3 className="h3">Ваш менеджер</h3>
+      <p className="small muted">Отдел продаж учебной компании · пн–пт, 9:00–18:00</p>
+      <a className="link" href="mailto:sales@example.com?subject=Заявка 853933">
+        <Icon name="mail" size={16} />
+        sales@example.com
+      </a>
+    </section>
+  )
+}
